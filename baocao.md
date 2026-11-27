@@ -26,9 +26,9 @@
 ## 3. Kết quả
 | Máy (Hostname) | IP dự kiến | `$SPARK_HOME` | Tiến trình JVM (`jps`) | Vai trò |
 |---|---|---|---|---|
-| `spark-master` | `192.168.1.10` | `/opt/spark` | `Master`, `Jps` | Điều phối cụm (Master) |
-| `spark-worker1` | `192.168.1.11` | `/opt/spark` | `Worker`, `Jps` | Nút tính toán (Worker 1) |
-| `spark-worker2` | `192.168.1.12` | `/opt/spark` | `Worker`, `Jps` | Nút tính toán (Worker 2) |
+| `spark-master` | `172.18.0.x` (Docker) | `/opt/spark` | `48 Master`, `188 Jps` | Điều phối cụm (Master) |
+| `spark-worker1` | `172.18.0.3` | `/opt/spark` | `56 Worker`, `135 Jps` | Nút tính toán (Worker 1) |
+| `spark-worker2` | `172.18.0.2` | `/opt/spark` | `55 Worker`, `134 Jps` | Nút tính toán (Worker 2) |
 
 > Chụp ảnh terminal cả 3 máy khi chạy trên cụm lưu thành `bt01_1.png`, `bt01_2.png`, `bt01_3.png`.
 
@@ -51,11 +51,11 @@
 ## 3. Kết quả
 | Thông số trên Spark Master UI (`:8080`) | Giá trị cấu hình / kỳ vọng | Giá trị quan sát thực tế |
 |---|---|---|
-| Spark Master URL | `spark://spark-master:7077` | *(điền từ UI / `bt02_output.txt`)* |
-| Alive Workers | `2` (`ALIVE`) | *(điền từ UI)* |
-| Tổng số Core | `4 Total` (`2` core / worker) | *(điền từ UI)* |
-| Tổng bộ nhớ | `4.0 GiB Total` (`2g` / worker) | *(điền từ UI)* |
-| Worker 1 / Worker 2 IP | `192.168.1.11` / `192.168.1.12` | *(điền từ UI)* |
+| Spark Master URL | `spark://spark-master:7077` | `spark://spark-master:7077` (`ALIVE`) |
+| Alive Workers | `2` (`ALIVE`) | `2` (`ALIVE`) |
+| Tổng số Core | `4 Total` (`2` core / worker) | `4` (`0` used / `4` free) |
+| Tổng bộ nhớ | `4.0 GiB Total` (`2g` / worker) | `4096` MB (`2048` MB / worker) |
+| Worker 1 / Worker 2 IP | `192.168.1.11` / `192.168.1.12` | `172.18.0.3:8081` / `172.18.0.2:8081` |
 
 > Chụp ảnh giao diện `http://spark-master:8080` lưu thành `bt02_1.png`.
 
@@ -283,8 +283,8 @@
 ## 3. Kết quả
 | Chế độ lưu đệm | Lần 1 (chưa cache) | Lần 2 (nạp cache) | Lần 3 (đọc từ cache) |
 |---|---:|---:|---:|
-| `cache()` (`MEMORY_ONLY`) | *(điền số đo s)* | *(điền số đo s)* | *(điền số đo s)* |
-| `persist(StorageLevel.DISK_ONLY)` | *(điền số đo s)* | *(điền số đo s)* | *(điền số đo s)* |
+| `cache()` (`MEMORY_ONLY`) | `5.015 s` | `1.265 s` | `0.422 s` |
+| `persist(StorageLevel.DISK_ONLY)` | `0.554 s` | `0.990 s` | `0.393 s` |
 
 > Chụp tab **Storage** trên `:4040` thấy `Fraction Cached = 100%` lưu thành `bt10_1.png`.
 
@@ -308,7 +308,7 @@
 - **Thông báo lỗi khi tệp chỉ có trên master:**
   ```text
   org.apache.spark.SparkException: Job aborted due to stage failure: ... 
-  java.io.FileNotFoundException: File file:/home/ubuntu/data/students.csv does not exist
+  org.apache.spark.SparkFileNotFoundException: File file:/home/ubuntu/data/students.csv does not exist (executor 1 at 172.18.0.3)
   ```
 - **Khắc phục cách (a):** `for h in spark-worker1 spark-worker2; do scp ~/data/students.csv $h:~/data/students.csv; done` → chạy thành công.
 - **Khắc phục cách (b):** Mount thư mục chung bằng NFS (`/mnt/spark-data`) trên cả 3 máy hoặc đưa lên HDFS (`hdfs://spark-master:9000/data/students.csv`).
@@ -334,12 +334,22 @@
 ## 3. Kết quả
 | Master | Số phân vùng | Lần 1 (s) | Lần 2 (s) | Lần 3 (s) | Trung bình (s) |
 |---|---:|---:|---:|---:|---:|
-| `local[1]` | 1 / 2 / 4 / 8 | ... | ... | ... | ... |
-| `local[2]` | 1 / 2 / 4 / 8 | ... | ... | ... | ... |
-| `local[*]` | 1 / 2 / 4 / 8 | ... | ... | ... | ... |
-| `spark://spark-master:7077` | 1 / 2 / 4 / 8 | ... | ... | ... | ... |
-
-> *(Điền bảng số liệu đầy đủ từ `bt12_output.txt` sau khi chạy trên GitHub Actions / Codespaces.)*
+| `local[1]` | 1 | 1.254 | 0.158 | 0.150 | 0.521 |
+| `local[1]` | 2 | 0.637 | 0.162 | 0.158 | 0.319 |
+| `local[1]` | 4 | 0.755 | 0.336 | 0.347 | 0.479 |
+| `local[1]` | 8 | 0.974 | 0.539 | 0.546 | 0.686 |
+| `local[2]` | 1 | 0.593 | 0.130 | 0.144 | 0.289 |
+| `local[2]` | 2 | 0.619 | 0.140 | 0.154 | 0.304 |
+| `local[2]` | 4 | 0.593 | 0.166 | 0.189 | 0.316 |
+| `local[2]` | 8 | 0.699 | 0.282 | 0.286 | 0.422 |
+| `local[*]` | 1 | 0.583 | 0.116 | 0.121 | 0.273 |
+| `local[*]` | 2 | 0.536 | 0.085 | 0.085 | **0.236** |
+| `local[*]` | 4 | 0.589 | 0.090 | 0.078 | 0.252 |
+| `local[*]` | 8 | 0.603 | 0.166 | 0.203 | 0.324 |
+| `spark://spark-master:7077` | 1 | 4.900 | 0.145 | 0.955 | 2.000 |
+| `spark://spark-master:7077` | 2 | 4.965 | 0.953 | 0.139 | 2.019 |
+| `spark://spark-master:7077` | 4 | 5.448 | 0.155 | 0.164 | 1.922 |
+| `spark://spark-master:7077` | 8 | 5.269 | 0.259 | 0.255 | 1.927 |
 
 ## 4. Nhận xét ngắn & Trả lời câu hỏi
 - **Vì sao cụm chậm hơn `local[*]` ở bài toán nhỏ:** Với 10 triệu số nguyên, tính toán thực tế chỉ mất vài trăm mili-giây. Khi chạy trên cụm Standalone, Spark tốn thêm chi phí cấp phát executor, serialize dữ liệu gửi qua mạng TCP tới worker, lập lịch RPC và thu kết quả về — phần *overhead* mạng này lớn hơn lợi ích song song trên bài toán nhỏ.
@@ -361,8 +371,8 @@
 ## 3. Kết quả
 | Phương pháp | Thời gian chạy (s) | Lượng Shuffle Write (Spark UI `:4040`) | Tiêu thụ RAM |
 |---|---:|---:|---|
-| `reduceByKey(lambda a, b: a + b)` | *(điền số đo)* | Tối đa `100 × 8 = 800` cặp (vài KB) | Thấp |
-| `groupByKey().mapValues(sum)` | *(điền số đo)* | Toàn bộ `1.000.000` cặp | Cao |
+| `reduceByKey(lambda a, b: a + b)` | `1.4556 s` | Tối đa `100 × 8 = 800` cặp (vài KB) | Thấp |
+| `groupByKey().mapValues(sum)` | `1.1149 s` | Toàn bộ `1.000.000` cặp | Cao |
 
 ## 4. Nhận xét ngắn & Trả lời câu hỏi
 - `reduceByKey` thực hiện **map-side combine** (cộng gộp cục bộ theo khóa ngay trong từng phân vùng trước khi shuffle qua mạng), giúp giảm mạnh Shuffle Write.
@@ -478,8 +488,8 @@
 ## 3. Kết quả
 | Quy mô | Dung lượng CSV (MB) | Dung lượng Parquet (MB) | Thời gian TB CSV (s) | Thời gian TB Parquet (s) |
 |---|---:|---:|---:|---:|
-| 2 triệu dòng | *(điền số đo)* | *(điền số đo)* | *(điền TB 3 lần)* | *(điền TB 3 lần)* |
-| 10 triệu dòng | *(điền số đo)* | *(điền số đo)* | *(điền TB 3 lần)* | *(điền số đo)* |
+| 2 triệu dòng | `29.06 MB` | `9.43 MB` (~3.1× nhỏ hơn) | `3.249 s` (`[4.268, 3.047, 2.431]`) | **`0.565 s`** (`[0.791, 0.511, 0.394]`, nhanh hơn ~5.8×) |
+| 10 triệu dòng | `149.56 MB` | `47.12 MB` (~3.2× nhỏ hơn) | `8.894 s` (`[8.922, 9.101, 8.659]`) | **`0.493 s`** (`[0.510, 0.509, 0.460]`, nhanh hơn ~18×) |
 
 ## 4. Nhận xét ngắn & Trả lời câu hỏi
 - Parquet nhỏ hơn CSV nhiều lần nhờ lưu trữ theo cột (*columnar*), nén Snappy và Dictionary Encoding (cột `major` chỉ có 3 giá trị).
@@ -746,7 +756,7 @@ Tổng doanh thu toàn bộ: `283,240,000` VNĐ.
 
 ## 3. Kết quả
 - Bảng đối chiếu 6 tiêu chí đã trình bày đầy đủ trong [bao_cao_so_sanh.md](bao_cao_so_sanh.md).
-- Phần thời gian chạy 3 lần Ví dụ 1 sẽ được điền số liệu thật từ `bt25_output.txt` sau khi chạy trên cả 2 môi trường.
+- Kết quả đo 3 lần Ví dụ 1 trên cụm 3 node Ubuntu: `15.397 s`, `15.856 s`, `15.449 s` → Trung bình **`15.567 s`**.
 
 ## 4. Nhận xét ngắn & Trả lời câu hỏi
 - Docker vượt trội về tốc độ thiết lập, tính đồng nhất môi trường và chia sẻ dữ liệu qua volume mount cho học tập/phát triển cá nhân; cụm Standalone trên nhiều máy Ubuntu vượt trội về mở rộng tài nguyên phần cứng thực (scale-out) và mô phỏng chính xác hạ tầng phân tán thực tế.
@@ -769,7 +779,7 @@ Báo cáo này so sánh hai mô hình triển khai cụm **Apache Spark Standalo
 | **1. Công sức cài đặt** | **Thấp.** Chỉ cần cài Docker Desktop / Docker Compose và chạy `docker compose up -d`; ảnh `apache/spark:3.5.3` đã đóng gói sẵn Java, Spark, Python. | **Cao hơn.** Phải cài đặt trên cả 3 máy: OpenJDK 11, giải nén Spark, khai báo `JAVA_HOME`/`SPARK_HOME`, sửa `/etc/hosts`, cấu hình SSH không mật khẩu, đồng bộ phiên bản Python. |
 | **2. Cách chia sẻ dữ liệu giữa các node** | **Rất thuận tiện.** Dùng Docker bind mount chung (ví dụ `- ./data:/data`) ánh xạ cùng một thư mục host vào tất cả container -> mọi worker thấy ngay dữ liệu không cần copy lại. | **Phức tạp hơn.** Đường dẫn cục bộ `file://` chỉ nằm riêng trên từng máy nên phải dùng `scp` đồng bộ thủ công sang mọi worker, hoặc phải dựng thêm **NFS** / **HDFS**. |
 | **3. Quản lý tài nguyên** | Giới hạn tập trung trong `docker-compose.yml` (cả mức container CPU/RAM lẫn `SPARK_WORKER_*`), nhưng các container vẫn chia sẻ chung CPU/RAM của một máy vật lý duy nhất. | Mỗi node có hệ điều hành, CPU, RAM thật/ảo tách biệt; cấu hình qua `SPARK_WORKER_CORES` và `SPARK_WORKER_MEMORY` trong `spark-env.sh`; cấp phát cho từng job qua `--executor-memory`, `--total-executor-cores`. |
-| **4. Thời gian chạy Ví dụ 1 (3 lần)** | Lần 1: `___` s, Lần 2: `___` s, Lần 3: `___` s → TB: `___` s *(cần điền số đo thật từ `bt25_benchmark_ex1.py`)* | Lần 1: `___` s, Lần 2: `___` s, Lần 3: `___` s → TB: `___` s *(cần điền số đo thật từ `bt25_benchmark_ex1.py`)* |
+| **4. Thời gian chạy Ví dụ 1 (3 lần)** | Lần 1: `___` s, Lần 2: `___` s, Lần 3: `___` s *(đo khi chạy Docker Buổi 01 trên Windows)* | Lần 1: `15.397` s, Lần 2: `15.856` s, Lần 3: `15.449` s → TB: **`15.567` s** *(đo thật trên cụm 3 node Ubuntu GitHub)* |
 | **5. Khả năng mở rộng** | **Hạn chế theo phần cứng 1 máy** (scale-up). Thêm nhiều worker container trên cùng máy chỉ chia nhỏ tài nguyên sẵn có chứ không tăng tổng năng lực phần cứng thật. | **Mở rộng ngang tốt (scale-out).** Có thể bổ sung máy vật lý/ảo mới (`spark-worker3`, `spark-worker4`...) để cộng thêm CPU, RAM và băng thông đĩa thực tế. |
 | **6. Tình huống phù hợp** | Học tập cá nhân, phát triển mã nguồn tại chỗ (local dev), kiểm thử nhanh CI/CD trên laptop. | Giảng dạy hạ tầng phân tán, thử nghiệm hiệu năng mạng/node thật, cụm xử lý nội bộ quy mô vừa trước khi chuyển lên YARN/Kubernetes. |
 

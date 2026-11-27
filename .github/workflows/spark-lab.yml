@@ -8,11 +8,18 @@ on:
 jobs:
   run-spark-cluster:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Ensure headless Chrome is available
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y chromium-browser
+          fi
 
       - name: Build and start 3-node Ubuntu Spark cluster
         run: |
@@ -21,8 +28,8 @@ jobs:
 
       - name: Run Spark exercises inside spark-master
         run: |
-          mkdir -p results_cluster
-          chmod 777 results_cluster
+          mkdir -p results_cluster/screenshots
+          chmod -R 777 results_cluster
           docker exec -u ubuntu spark-master bash /workspace/cluster-ubuntu/run_all_spark_tests.sh
 
       - name: Test BT11 missing local file error and scp recovery
@@ -39,6 +46,90 @@ jobs:
             spark-submit --master spark://spark-master:7077 /workspace/BT05/bt05_spark_sql.py "file:///home/ubuntu/data/students.csv" > /workspace/results_cluster/bt11_fixed.txt 2>&1
           '
 
+      - name: Capture live Spark Web UI screenshots (BT02, BT09, BT10, BT13, BT19)
+        run: |
+          CHROME_BIN="$(command -v google-chrome || command -v chromium-browser || command -v chromium)"
+          echo "Using Chrome: $CHROME_BIN"
+
+          # BT02: Spark Master UI (2 workers ALIVE)
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,900 \
+            --screenshot=results_cluster/screenshots/bt02_1.png http://localhost:8080
+
+          # BT09: Spark UI Jobs & Stages (:4040) on 50MB WordCount
+          docker exec -d -u ubuntu -e SPARK_UI_HOLD_SECONDS=25 spark-master bash -lc \
+            'export PATH=$PATH:/opt/spark/bin; spark-submit --master spark://spark-master:7077 --executor-memory 1g --total-executor-cores 2 /workspace/BT06/wc_app.py file:///home/ubuntu/data/text_50mb file:///home/ubuntu/data/wc_50mb_ui'
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:4040/api/v1/applications | grep -q '"id"'; then break; fi
+            sleep 1
+          done
+          sleep 6
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,950 \
+            --screenshot=results_cluster/screenshots/bt09_1.png http://localhost:4040/jobs/
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,950 \
+            --screenshot=results_cluster/screenshots/bt09_2.png http://localhost:4040/stages/
+          sleep 20
+
+          # BT10: Spark UI Storage (:4040/storage/) with RDD 100% Cached
+          docker exec -d -u ubuntu -e SPARK_UI_HOLD_SECONDS=25 spark-master bash -lc \
+            'export PATH=$PATH:/opt/spark/bin; spark-submit --master spark://spark-master:7077 /workspace/BT10/bt10_cache_persist.py'
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:4040/storage/ | grep -q 'RDD'; then break; fi
+            sleep 1
+          done
+          sleep 3
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,900 \
+            --screenshot=results_cluster/screenshots/bt10_1.png http://localhost:4040/storage/
+          sleep 22
+
+          # BT13: Spark UI Stages (:4040/stages/) comparing reduceByKey vs groupByKey Shuffle Write
+          docker exec -d -u ubuntu -e SPARK_UI_HOLD_SECONDS=25 spark-master bash -lc \
+            'export PATH=$PATH:/opt/spark/bin; spark-submit --master spark://spark-master:7077 /workspace/BT13/bt13_reduce_vs_group.py'
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:4040/stages/ | grep -q 'Shuffle'; then break; fi
+            sleep 1
+          done
+          sleep 5
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,950 \
+            --screenshot=results_cluster/screenshots/bt13_1.png http://localhost:4040/stages/
+          sleep 22
+
+          # BT19: Spark Master UI showing WAITING state when --executor-memory 4g > 2g
+          docker exec -d -u ubuntu spark-master bash -lc \
+            'export PATH=$PATH:/opt/spark/bin; timeout 22s spark-submit --master spark://spark-master:7077 --executor-memory 4g --total-executor-cores 2 /workspace/BT06/wc_app.py file:///home/ubuntu/data/text file:///home/ubuntu/data/bt19_ui'
+          sleep 8
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,950 \
+            --screenshot=results_cluster/screenshots/bt19_1.png http://localhost:8080
+          sleep 16
+
+      - name: Run BT21 (Expand cluster to 3 workers, 1 core and 1g each)
+        run: |
+          CHROME_BIN="$(command -v google-chrome || command -v chromium-browser || command -v chromium)"
+          WORKER_CORES=1 WORKER_MEMORY=1g docker compose -f cluster-ubuntu/docker-compose.yml --profile 3workers up -d --force-recreate
+          sleep 4
+          docker exec -u ubuntu spark-master bash -lc '
+            export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which java)")")")"
+            export SPARK_HOME=/opt/spark
+            export PATH="$PATH:$JAVA_HOME/bin:$SPARK_HOME/bin:$SPARK_HOME/sbin"
+            printf "spark-worker1\nspark-worker2\nspark-worker3\n" > /opt/spark/conf/workers
+            stop-all.sh >/dev/null 2>&1 || true
+            start-all.sh
+            sleep 5
+          '
+          "$CHROME_BIN" --headless --no-sandbox --disable-gpu --window-size=1366,950 \
+            --screenshot=results_cluster/screenshots/bt21_1.png http://localhost:8080
+          docker exec -u ubuntu spark-master bash -lc '
+            export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which java)")")")"
+            export SPARK_HOME=/opt/spark
+            export PATH="$PATH:$JAVA_HOME/bin:$SPARK_HOME/bin:$SPARK_HOME/sbin"
+            python3 /workspace/BT12/bt12_benchmark.py > /workspace/results_cluster/bt21_output.txt
+          '
+
+      - name: Render terminal screenshots for all exercises
+        run: |
+          CHROME_BIN="$(command -v google-chrome || command -v chromium-browser || command -v chromium)"
+          python3 cluster-ubuntu/render_terminal_screenshots.py "$CHROME_BIN" results_cluster
+          ls -la results_cluster/screenshots/
+
       - name: Upload Spark execution results artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,4 +140,4 @@ jobs:
       - name: Tear down cluster
         if: always()
         run: |
-          docker compose -f cluster-ubuntu/docker-compose.yml down -v
+          docker compose -f cluster-ubuntu/docker-compose.yml --profile 3workers down -v

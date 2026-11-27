@@ -1,4 +1,5 @@
 """Bài tập 13: So sánh reduceByKey và groupByKey().mapValues(sum) trên 1 triệu cặp (k, v)."""
+import os
 import random
 import time
 from pyspark.sql import SparkSession
@@ -30,6 +31,9 @@ def main():
     print(f"Thoi gian reduceByKey         : {t_reduce:.4f} giay")
     print(f"Thoi gian groupByKey+mapValues: {t_group:.4f} giay")
     print("Kiem tra Shuffle Write cua hai job tren Spark UI (:4040 -> Stages).")
+    hold = int(os.environ.get("SPARK_UI_HOLD_SECONDS", "0"))
+    if hold > 0:
+        time.sleep(hold)
 
     pairs.unpersist()
     spark.stop()

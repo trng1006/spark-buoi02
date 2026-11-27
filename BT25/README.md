@@ -9,7 +9,7 @@
 
 ## 3. Kết quả
 - Bảng đối chiếu 6 tiêu chí đã trình bày đầy đủ trong [bao_cao_so_sanh.md](bao_cao_so_sanh.md).
-- Phần thời gian chạy 3 lần Ví dụ 1 sẽ được điền số liệu thật từ `bt25_output.txt` sau khi chạy trên cả 2 môi trường.
+- Kết quả đo 3 lần Ví dụ 1 trên cụm 3 node Ubuntu: `15.397 s`, `15.856 s`, `15.449 s` → Trung bình **`15.567 s`**.
 
 ## 4. Nhận xét ngắn & Trả lời câu hỏi
 - Docker vượt trội về tốc độ thiết lập, tính đồng nhất môi trường và chia sẻ dữ liệu qua volume mount cho học tập/phát triển cá nhân; cụm Standalone trên nhiều máy Ubuntu vượt trội về mở rộng tài nguyên phần cứng thực (scale-out) và mô phỏng chính xác hạ tầng phân tán thực tế.

@@ -14,8 +14,8 @@
 ## 3. Kết quả
 | Chế độ lưu đệm | Lần 1 (chưa cache) | Lần 2 (nạp cache) | Lần 3 (đọc từ cache) |
 |---|---:|---:|---:|
-| `cache()` (`MEMORY_ONLY`) | *(điền số đo s)* | *(điền số đo s)* | *(điền số đo s)* |
-| `persist(StorageLevel.DISK_ONLY)` | *(điền số đo s)* | *(điền số đo s)* | *(điền số đo s)* |
+| `cache()` (`MEMORY_ONLY`) | `5.015 s` | `1.265 s` | `0.422 s` |
+| `persist(StorageLevel.DISK_ONLY)` | `0.554 s` | `0.990 s` | `0.393 s` |
 
 > Chụp tab **Storage** trên `:4040` thấy `Fraction Cached = 100%` lưu thành `bt10_1.png`.
 

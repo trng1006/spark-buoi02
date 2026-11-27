@@ -12,11 +12,11 @@
 ## 3. Kết quả
 | Thông số trên Spark Master UI (`:8080`) | Giá trị cấu hình / kỳ vọng | Giá trị quan sát thực tế |
 |---|---|---|
-| Spark Master URL | `spark://spark-master:7077` | *(điền từ UI / `bt02_output.txt`)* |
-| Alive Workers | `2` (`ALIVE`) | *(điền từ UI)* |
-| Tổng số Core | `4 Total` (`2` core / worker) | *(điền từ UI)* |
-| Tổng bộ nhớ | `4.0 GiB Total` (`2g` / worker) | *(điền từ UI)* |
-| Worker 1 / Worker 2 IP | `192.168.1.11` / `192.168.1.12` | *(điền từ UI)* |
+| Spark Master URL | `spark://spark-master:7077` | `spark://spark-master:7077` (`ALIVE`) |
+| Alive Workers | `2` (`ALIVE`) | `2` (`ALIVE`) |
+| Tổng số Core | `4 Total` (`2` core / worker) | `4` (`0` used / `4` free) |
+| Tổng bộ nhớ | `4.0 GiB Total` (`2g` / worker) | `4096` MB (`2048` MB / worker) |
+| Worker 1 / Worker 2 IP | `192.168.1.11` / `192.168.1.12` | `172.18.0.3:8081` / `172.18.0.2:8081` |
 
 > Chụp ảnh giao diện `http://spark-master:8080` lưu thành `bt02_1.png`.
 

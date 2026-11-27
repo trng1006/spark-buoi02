@@ -12,7 +12,7 @@
 - **Thông báo lỗi khi tệp chỉ có trên master:**
   ```text
   org.apache.spark.SparkException: Job aborted due to stage failure: ... 
-  java.io.FileNotFoundException: File file:/home/ubuntu/data/students.csv does not exist
+  org.apache.spark.SparkFileNotFoundException: File file:/home/ubuntu/data/students.csv does not exist (executor 1 at 172.18.0.3)
   ```
 - **Khắc phục cách (a):** `for h in spark-worker1 spark-worker2; do scp ~/data/students.csv $h:~/data/students.csv; done` → chạy thành công.
 - **Khắc phục cách (b):** Mount thư mục chung bằng NFS (`/mnt/spark-data`) trên cả 3 máy hoặc đưa lên HDFS (`hdfs://spark-master:9000/data/students.csv`).

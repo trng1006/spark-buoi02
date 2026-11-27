@@ -1,5 +1,7 @@
 """Bài tập 6 (Ví dụ 1): Ứng dụng WordCount nhận tham số đầu vào/ra, hỗ trợ tiếng Việt Unicode."""
+import os
 import sys
+import time
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import explode, split, lower, col
 
@@ -23,6 +25,9 @@ def main():
     )
     wc.show(10, truncate=False)
     wc.write.mode("overwrite").csv(out, header=True)
+    hold = int(os.environ.get("SPARK_UI_HOLD_SECONDS", "0"))
+    if hold > 0:
+        time.sleep(hold)
     spark.stop()
 
 

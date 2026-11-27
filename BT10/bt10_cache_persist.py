@@ -1,4 +1,5 @@
 """Bài tập 10: So sánh cache() (MEMORY_ONLY) và persist(StorageLevel.DISK_ONLY)."""
+import os
 import time
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession
@@ -27,6 +28,10 @@ def benchmark_storage(sc, label, use_disk=False):
 
     assert s1 == s2 == s3
     print(f"[{label}] Lan 1 (chua cache): {t1}s | Lan 2 (nap cache): {t2}s | Lan 3 (doc tu cache): {t3}s")
+    if not use_disk:
+        hold = int(os.environ.get("SPARK_UI_HOLD_SECONDS", "0"))
+        if hold > 0:
+            time.sleep(hold)
     sq.unpersist()
     return t1, t2, t3
 

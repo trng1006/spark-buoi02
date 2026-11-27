@@ -20,7 +20,7 @@ check_jps_proc() {
     if [ "$host" = "$(hostname)" ] || [ "$host" = "localhost" ] || [ "$host" = "$MASTER_HOST" ]; then
         jps_out="$("$JAVA_BIN/jps" 2>/dev/null || jps 2>/dev/null || true)"
     else
-        jps_out="$(ssh -o ConnectTimeout=5 -o BatchMode=yes "$host" "$JAVA_BIN/jps" 2>/dev/null || true)"
+        jps_out="$(ssh -n -o ConnectTimeout=5 -o BatchMode=yes "$host" "$JAVA_BIN/jps" 2>/dev/null || true)"
     fi
 
     if echo "$jps_out" | grep -qw "$expected_proc"; then

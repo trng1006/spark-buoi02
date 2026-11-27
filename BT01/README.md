@@ -16,9 +16,9 @@
 ## 3. Kết quả
 | Máy (Hostname) | IP dự kiến | `$SPARK_HOME` | Tiến trình JVM (`jps`) | Vai trò |
 |---|---|---|---|---|
-| `spark-master` | `192.168.1.10` | `/opt/spark` | `Master`, `Jps` | Điều phối cụm (Master) |
-| `spark-worker1` | `192.168.1.11` | `/opt/spark` | `Worker`, `Jps` | Nút tính toán (Worker 1) |
-| `spark-worker2` | `192.168.1.12` | `/opt/spark` | `Worker`, `Jps` | Nút tính toán (Worker 2) |
+| `spark-master` | `172.18.0.x` (Docker) | `/opt/spark` | `48 Master`, `188 Jps` | Điều phối cụm (Master) |
+| `spark-worker1` | `172.18.0.3` | `/opt/spark` | `56 Worker`, `135 Jps` | Nút tính toán (Worker 1) |
+| `spark-worker2` | `172.18.0.2` | `/opt/spark` | `55 Worker`, `134 Jps` | Nút tính toán (Worker 2) |
 
 > Chụp ảnh terminal cả 3 máy khi chạy trên cụm lưu thành `bt01_1.png`, `bt01_2.png`, `bt01_3.png`.
 
