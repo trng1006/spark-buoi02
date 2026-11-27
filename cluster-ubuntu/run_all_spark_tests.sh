@@ -101,7 +101,7 @@ spark-submit --master spark://spark-master:7077 /workspace/BT17/bt17_rdd_join.py
 
 echo "=== BT18: Chay Notebook tieng Viet ==="
 jupyter nbconvert --to notebook --execute /workspace/BT18/bt18_vietnamese_wordcount.ipynb \
-    --output "$OUT_DIR/bt18_executed.ipynb" | tee "$OUT_DIR/bt18_output.txt"
+    --output-dir "$OUT_DIR" --output bt18_executed.ipynb | tee "$OUT_DIR/bt18_output.txt"
 
 echo "=== BT19: Cap phat tai nguyen (a, b, va thu nghiem WAITING) ==="
 {

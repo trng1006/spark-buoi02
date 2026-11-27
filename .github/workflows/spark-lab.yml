@@ -21,6 +21,8 @@ jobs:
 
       - name: Run Spark exercises inside spark-master
         run: |
+          mkdir -p results_cluster
+          chmod 777 results_cluster
           docker exec -u ubuntu spark-master bash /workspace/cluster-ubuntu/run_all_spark_tests.sh
 
       - name: Test BT11 missing local file error and scp recovery
