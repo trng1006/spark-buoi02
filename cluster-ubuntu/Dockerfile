@@ -3,6 +3,7 @@ FROM apache/spark:3.5.3
 USER root
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-11-jdk-headless \
     openssh-server \
     openssh-client \
     curl \
@@ -13,8 +14,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
-# Cai jupyter va pandas cho BT18 trong moi truong cum
-RUN pip3 install --no-cache-dir jupyter pandas
+# Cai pyspark, jupyter va pandas cho BT12, BT18 trong moi truong cum
+RUN pip3 install --no-cache-dir pyspark==3.5.3 jupyter pandas
 
 # Tao user ubuntu giong moi truong Ubuntu VM trong bai thuc hanh
 RUN useradd -m -s /bin/bash ubuntu && \
@@ -30,10 +31,12 @@ RUN mkdir -p /var/run/sshd /home/ubuntu/.ssh && \
     chmod 700 /home/ubuntu/.ssh && \
     chmod 600 /home/ubuntu/.ssh/id_rsa /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/config
 
-# Tu dong nhan dien JAVA_HOME va cau hinh bien moi truong Spark
+# Tu dong nhan dien JAVA_HOME va dam bao jps hoat dong tren moi node
 RUN JAVA_BIN="$(readlink -f "$(which java)")" && \
     JAVA_HOME_DIR="$(dirname "$(dirname "$JAVA_BIN")")" && \
-    ln -sf "$JAVA_HOME_DIR/bin/jps" /usr/local/bin/jps && \
+    JPS_BIN="$(command -v jps || find /usr/lib/jvm -name jps 2>/dev/null | head -n1)" && \
+    ln -sf "$JPS_BIN" /usr/local/bin/jps && \
+    ln -sf "$JPS_BIN" "$JAVA_HOME_DIR/bin/jps" && \
     printf "\nexport JAVA_HOME=%s\nexport SPARK_HOME=/opt/spark\nexport PATH=\$PATH:\$JAVA_HOME/bin:\$SPARK_HOME/bin:\$SPARK_HOME/sbin\nexport PYSPARK_PYTHON=python3\n" "$JAVA_HOME_DIR" >> /home/ubuntu/.bashrc && \
     mkdir -p /opt/spark/conf && \
     ([ -f /opt/spark/conf/spark-env.sh.template ] && cp /opt/spark/conf/spark-env.sh.template /opt/spark/conf/spark-env.sh || touch /opt/spark/conf/spark-env.sh) && \
