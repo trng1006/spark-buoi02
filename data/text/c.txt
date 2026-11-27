@@ -1,0 +1,2 @@
+Spark SQL giúp truy vấn dữ liệu lớn dễ dàng
+Cụm Spark Standalone chạy trên Ubuntu

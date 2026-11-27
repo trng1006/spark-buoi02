@@ -1,0 +1,28 @@
+Trong kỷ nguyên chuyển đổi số hiện nay, dữ liệu lớn đóng vai trò cốt lõi trong mọi lĩnh vực từ thương mại điện tử, tài chính ngân hàng, y tế cho đến giáo dục và quản lý đô thị thông minh.
+Mỗi ngày, hàng tỷ thiết bị kết nối, cảm biến công nghiệp, ứng dụng di động và hệ thống giao dịch trực tuyến tạo ra khối lượng dữ liệu khổng lồ với tốc độ tăng trưởng nhanh chóng và cấu trúc đa dạng.
+Để khai thác hiệu quả nguồn tài nguyên dữ liệu quý giá này, các kỹ sư dữ liệu cần xây dựng những hệ thống xử lý phân tán có khả năng mở rộng linh hoạt, chịu lỗi tốt và đạt hiệu năng cao.
+Apache Spark ra đời nhằm khắc phục những hạn chế về tốc độ của mô hình xử lý theo lô truyền thống trên đĩa cứng bằng cách tận dụng bộ nhớ đệm trong RAM và đồ thị thực thi có hướng không chu trình.
+Khi triển khai cụm Apache Spark theo chế độ Standalone trên hệ điều hành Ubuntu, kiến trúc hệ thống gồm một nút điều phối chính gọi là Master và nhiều nút tính toán gọi là Worker cùng phối hợp xử lý tác vụ.
+Người quản trị hệ thống cấu hình địa chỉ mạng nội bộ trong tập tin phân giải tên máy, thiết lập kết nối SSH không cần mật khẩu từ máy chủ điều phối sang từng máy trạm để khởi động và giám sát toàn bộ cụm.
+Mỗi ứng dụng phân tích dữ liệu khi được gửi lên cụm bằng công cụ dòng lệnh spark-submit sẽ yêu cầu tài nguyên bộ nhớ và số nhân xử lý cho các tiến trình thực thi gọi là Executor trên từng Worker.
+Nếu yêu cầu tài nguyên vượt quá giới hạn phần cứng mà máy trạm được phép cấp phát, ứng dụng sẽ phải chờ đợi trong hàng đợi cho đến khi cụm có đủ tài nguyên nhàn rỗi hoặc người dùng điều chỉnh lại cấu hình.
+Trong lập trình PySpark, tập dữ liệu phân tán đàn hồi RDD là nền tảng cốt lõi cho phép chia nhỏ dữ liệu thành nhiều phân vùng độc lập để xử lý song song trên nhiều luồng và nhiều máy khác nhau.
+Các phép biến đổi trên tập dữ liệu như ánh xạ map, lọc filter hay tách từ flatMap đều mang tính chất trì hoãn, nghĩa là hệ thống chỉ ghi nhận kế hoạch thực thi chứ chưa chạy ngay lập tức.
+Chỉ khi chương trình gọi các phép hành động như đếm số phần tử count, tính tổng sum, thu thập kết quả collect hoặc ghi dữ liệu ra đĩa thì trình điều khiển mới kích hoạt các công việc thực sự trên cụm.
+Một điểm quan trọng mà sinh viên và lập trình viên cần nắm vững là sự khác biệt giữa phép biến đổi hẹp và phép biến đổi rộng gây ra quá trình xáo trộn dữ liệu qua mạng gọi là Shuffle.
+Ví dụ điển hình của phép biến đổi rộng là thao tác gom nhóm theo khóa groupByKey hoặc groupBy, buộc các máy trạm phải trao đổi hàng triệu bản ghi qua mạng trước khi tổng hợp kết quả cuối cùng.
+Ngược lại, phép toán reduceByKey thực hiện cộng gộp cục bộ ngay tại từng phân vùng trước khi gửi dữ liệu qua mạng nên giảm đáng kể dung lượng truyền tải và tiết kiệm bộ nhớ hệ thống.
+Bên cạnh giao diện lập trình RDD ở mức thấp, thư viện Spark SQL và DataFrame API cung cấp cách tiếp cận khai báo thân thiện hơn, cho phép viết câu truy vấn SQL quen thuộc trên dữ liệu có cấu trúc.
+Bộ tối ưu hóa truy vấn Catalyst bên trong Spark SQL tự động phân tích cây biểu thức logic, sắp xếp lại thứ tự lọc dữ liệu sớm và chọn chiến lược nối bảng tối ưu để tạo ra mã thực thi vật lý hiệu quả.
+Khi kết hợp Spark SQL với định dạng lưu trữ dạng cột như Apache Parquet, hệ thống còn đạt được tốc độ đọc vượt trội nhờ cơ chế chỉ đọc các cột cần thiết và đẩy điều kiện lọc xuống tầng lưu trữ.
+Ngoài ra, cơ chế nén dữ liệu thông minh theo từng cột trong tệp Parquet giúp giảm dung lượng lưu trữ trên ổ cứng gấp nhiều lần so với tệp văn bản thuần túy như định dạng CSV truyền thống.
+Trong các bài toán xử lý ngôn ngữ tự nhiên với văn bản tiếng Việt, việc tiền xử lý dữ liệu đòi hỏi biểu thức chính quy chuẩn Unicode để không làm tách rời các ký tự có dấu thanh và dấu mũ tiếng Việt.
+Đồng thời, loại bỏ danh sách từ dừng như những từ nối, đại từ hay giới từ xuất hiện dày đặc nhưng ít mang thông tin phân loại sẽ giúp nổi bật các từ khóa chuyên môn quan trọng nhất trong tài liệu.
+Giao diện web giám sát của Spark ở cổng tám nghìn tám mươi và cổng bốn nghìn không trăm bốn mươi cung cấp bức tranh trực quan về số lượng công việc, từng giai đoạn thực thi, số tác vụ và dung lượng trao đổi dữ liệu.
+Thông qua việc đọc hiểu các thông số trên giao diện giám sát, kỹ sư hệ thống dễ dàng phát hiện điểm nghẽn cổ chai, tình trạng lệch dữ liệu giữa các phân vùng hoặc thiếu bộ nhớ đệm trên các nút tính toán.
+Thực hành xây dựng cụm nhiều máy trên Ubuntu không chỉ giúp người học làm chủ kỹ năng quản trị hệ thống phân tán mà còn tạo tiền đề vững chắc trước khi tiếp cận hệ sinh thái Hadoop và YARN.
+Việc ghi nhận đầy đủ số liệu đo đạc thời gian chạy, dung lượng lưu trữ và kiểm chứng kết quả bằng các kịch bản đối chiếu giúp báo cáo thực hành trở nên khách quan, chính xác và có giá trị kỹ thuật cao.
+Ở góc độ vận hành thực tế, tự động hóa việc bật tắt và kiểm tra sức khỏe toàn bộ cụm bằng kịch bản bash giúp tiết kiệm thời gian và giảm thiểu sai sót thủ công cho người quản trị.
+Mỗi khi mở rộng cụm bằng cách bổ sung thêm máy trạm mới, hệ thống có thể tăng thông lượng xử lý cho các tập dữ liệu lớn hàng chục triệu dòng nếu dữ liệu được phân phối đều qua hệ thống tệp phân tán.
+Tuy nhiên, đối với những bài toán có kích thước dữ liệu nhỏ, chạy trên một máy với chế độ đa luồng cục bộ đôi khi lại cho thời gian phản hồi nhanh hơn do không tốn chi phí truyền thông qua mạng.
+Sự am hiểu tường tận cả lý thuyết lẫn thực nghiệm trên cụm máy thật chính là chìa khóa để tối ưu hóa hiệu năng ứng dụng dữ liệu lớn trong doanh nghiệp và nghiên cứu khoa học hiện đại.

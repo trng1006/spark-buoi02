@@ -1,0 +1,2 @@
+Spark xử lý dữ liệu lớn rất nhanh
+Spark hỗ trợ Python và Scala

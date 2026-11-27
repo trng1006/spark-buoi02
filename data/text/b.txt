@@ -1,0 +1,2 @@
+Hadoop và Spark là hai công cụ dữ liệu lớn
+Dữ liệu lớn cần xử lý phân tán

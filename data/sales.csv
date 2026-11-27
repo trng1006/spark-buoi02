@@ -1,0 +1,15 @@
+order_id,order_date,category,product,quantity,unit_price
+ORD001,2025-01-05,Dien tu,Laptop Dell XPS,2,25000000
+ORD002,2025-01-06,Dien tu,Dien thoai iPhone 15,3,22000000
+ORD003,2025-01-08,Dien tu,Tai nghe Sony,5,3500000
+ORD004,2025-01-10,Dien tu,Laptop Dell XPS,1,25000000
+ORD005,2025-01-12,Gia dung,May loc khong khi,4,4200000
+ORD006,2025-01-14,Gia dung,Noi chien khong dau,6,2100000
+ORD007,2025-01-15,Gia dung,Robot hut bui,2,8500000
+ORD008,2025-01-18,Thoi trang,Ao khoac gio,10,550000
+ORD009,2025-01-20,Thoi trang,Giay the thao,7,1400000
+ORD010,2025-01-22,Thoi trang,Balo laptop,8,650000
+ORD011,2025-01-25,Sach,Giao trinh Big Data,15,180000
+ORD012,2025-01-27,Sach,Thuc hanh Spark SQL,12,220000
+ORD013,2025-01-28,Dien tu,Dien thoai iPhone 15,2,22000000
+ORD014,2025-01-30,Gia dung,Robot hut bui,1,8500000

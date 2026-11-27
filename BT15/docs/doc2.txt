@@ -1,0 +1,1 @@
+Dữ liệu lớn được lưu trữ phân tán và xử lý bằng Spark SQL

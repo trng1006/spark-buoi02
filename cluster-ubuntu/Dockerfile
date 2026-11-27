@@ -1,0 +1,48 @@
+FROM apache/spark:3.5.3
+
+USER root
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssh-server \
+    openssh-client \
+    curl \
+    iputils-ping \
+    procps \
+    nano \
+    sudo \
+    python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Cai jupyter va pandas cho BT18 trong moi truong cum
+RUN pip3 install --no-cache-dir jupyter pandas
+
+# Tao user ubuntu giong moi truong Ubuntu VM trong bai thuc hanh
+RUN useradd -m -s /bin/bash ubuntu && \
+    echo "ubuntu ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+    chown -R ubuntu:ubuntu /opt/spark
+
+# Cau hinh SSH server va tao khoa SSH khong mat khau cho user ubuntu
+RUN mkdir -p /var/run/sshd /home/ubuntu/.ssh && \
+    ssh-keygen -t rsa -P "" -f /home/ubuntu/.ssh/id_rsa && \
+    cp /home/ubuntu/.ssh/id_rsa.pub /home/ubuntu/.ssh/authorized_keys && \
+    printf "Host *\n    StrictHostKeyChecking no\n    UserKnownHostsFile /dev/null\n    LogLevel ERROR\n" > /home/ubuntu/.ssh/config && \
+    chown -R ubuntu:ubuntu /home/ubuntu/.ssh && \
+    chmod 700 /home/ubuntu/.ssh && \
+    chmod 600 /home/ubuntu/.ssh/id_rsa /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/config
+
+# Tu dong nhan dien JAVA_HOME va cau hinh bien moi truong Spark
+RUN JAVA_BIN="$(readlink -f "$(which java)")" && \
+    JAVA_HOME_DIR="$(dirname "$(dirname "$JAVA_BIN")")" && \
+    ln -sf "$JAVA_HOME_DIR/bin/jps" /usr/local/bin/jps && \
+    printf "\nexport JAVA_HOME=%s\nexport SPARK_HOME=/opt/spark\nexport PATH=\$PATH:\$JAVA_HOME/bin:\$SPARK_HOME/bin:\$SPARK_HOME/sbin\nexport PYSPARK_PYTHON=python3\n" "$JAVA_HOME_DIR" >> /home/ubuntu/.bashrc && \
+    cp /opt/spark/conf/spark-env.sh.template /opt/spark/conf/spark-env.sh && \
+    printf "\nJAVA_HOME=%s\nSPARK_HOME=/opt/spark\nSPARK_MASTER_HOST=spark-master\nPYSPARK_PYTHON=python3\n" "$JAVA_HOME_DIR" >> /opt/spark/conf/spark-env.sh && \
+    printf "spark-worker1\nspark-worker2\n" > /opt/spark/conf/workers && \
+    chown ubuntu:ubuntu /opt/spark/conf/spark-env.sh /opt/spark/conf/workers
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 22 7077 8080 8081 4040 8888
+
+ENTRYPOINT ["/entrypoint.sh"]

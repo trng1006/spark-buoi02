@@ -1,0 +1,65 @@
+services:
+  spark-master:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spark-master
+    hostname: spark-master
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+      - "4040:4040"
+      - "8888:8888"
+    volumes:
+      # Chi mount workspace tren master de tai hien dung bai toan du lieu cuc bo (BT11)
+      - ..:/workspace
+    networks:
+      - spark-net
+
+  spark-worker1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spark-worker1
+    hostname: spark-worker1
+    environment:
+      - SPARK_WORKER_CORES=${WORKER_CORES:-2}
+      - SPARK_WORKER_MEMORY=${WORKER_MEMORY:-2g}
+    ports:
+      - "8081:8081"
+    networks:
+      - spark-net
+
+  spark-worker2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spark-worker2
+    hostname: spark-worker2
+    environment:
+      - SPARK_WORKER_CORES=${WORKER_CORES:-2}
+      - SPARK_WORKER_MEMORY=${WORKER_MEMORY:-2g}
+    ports:
+      - "8082:8081"
+    networks:
+      - spark-net
+
+  # Worker thu 3 cho Bai tap 21 (chay bang: docker compose --profile 3workers up -d)
+  spark-worker3:
+    profiles: ["3workers"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spark-worker3
+    hostname: spark-worker3
+    environment:
+      - SPARK_WORKER_CORES=${WORKER_CORES:-1}
+      - SPARK_WORKER_MEMORY=${WORKER_MEMORY:-1g}
+    ports:
+      - "8083:8081"
+    networks:
+      - spark-net
+
+networks:
+  spark-net:
+    driver: bridge

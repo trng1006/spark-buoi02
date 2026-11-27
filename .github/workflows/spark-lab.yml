@@ -1,0 +1,50 @@
+name: Spark Standalone Buoi 02 Lab
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  run-spark-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start 3-node Ubuntu Spark cluster
+        run: |
+          docker compose -f cluster-ubuntu/docker-compose.yml up -d --build
+          docker compose -f cluster-ubuntu/docker-compose.yml ps
+
+      - name: Run Spark exercises inside spark-master
+        run: |
+          docker exec -u ubuntu spark-master bash /workspace/cluster-ubuntu/run_all_spark_tests.sh
+
+      - name: Test BT11 missing local file error and scp recovery
+        run: |
+          docker exec -u ubuntu spark-master bash -lc '
+            export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which java)")")")"
+            export SPARK_HOME=/opt/spark
+            export PATH="$PATH:$JAVA_HOME/bin:$SPARK_HOME/bin:$SPARK_HOME/sbin"
+            for h in spark-worker1 spark-worker2; do ssh "$h" "rm -f ~/data/students.csv"; done
+            set +e
+            spark-submit --master spark://spark-master:7077 /workspace/BT05/bt05_spark_sql.py "file:///home/ubuntu/data/students.csv" > /workspace/results_cluster/bt11_error.txt 2>&1
+            set -e
+            for h in spark-worker1 spark-worker2; do scp ~/data/students.csv "$h:~/data/students.csv"; done
+            spark-submit --master spark://spark-master:7077 /workspace/BT05/bt05_spark_sql.py "file:///home/ubuntu/data/students.csv" > /workspace/results_cluster/bt11_fixed.txt 2>&1
+          '
+
+      - name: Upload Spark execution results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spark-buoi02-results
+          path: results_cluster/
+
+      - name: Tear down cluster
+        if: always()
+        run: |
+          docker compose -f cluster-ubuntu/docker-compose.yml down -v

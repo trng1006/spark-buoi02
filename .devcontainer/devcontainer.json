@@ -1,0 +1,31 @@
+{
+  "name": "Spark Standalone Ubuntu Lab (Buoi 02)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.11"
+    }
+  },
+  "forwardPorts": [8080, 8081, 8082, 8083, 4040, 8888],
+  "portsAttributes": {
+    "8080": { "label": "Spark Master UI", "onAutoForward": "notify" },
+    "8081": { "label": "Spark Worker 1 UI" },
+    "8082": { "label": "Spark Worker 2 UI" },
+    "8083": { "label": "Spark Worker 3 UI" },
+    "4040": { "label": "Spark Driver App UI" },
+    "8888": { "label": "Jupyter Notebook" }
+  },
+  "postCreateCommand": "bash .devcontainer/post_create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-toolsai.jupyter"
+      ]
+    }
+  }
+}
