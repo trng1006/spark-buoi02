@@ -35,10 +35,12 @@ RUN JAVA_BIN="$(readlink -f "$(which java)")" && \
     JAVA_HOME_DIR="$(dirname "$(dirname "$JAVA_BIN")")" && \
     ln -sf "$JAVA_HOME_DIR/bin/jps" /usr/local/bin/jps && \
     printf "\nexport JAVA_HOME=%s\nexport SPARK_HOME=/opt/spark\nexport PATH=\$PATH:\$JAVA_HOME/bin:\$SPARK_HOME/bin:\$SPARK_HOME/sbin\nexport PYSPARK_PYTHON=python3\n" "$JAVA_HOME_DIR" >> /home/ubuntu/.bashrc && \
-    cp /opt/spark/conf/spark-env.sh.template /opt/spark/conf/spark-env.sh && \
-    printf "\nJAVA_HOME=%s\nSPARK_HOME=/opt/spark\nSPARK_MASTER_HOST=spark-master\nPYSPARK_PYTHON=python3\n" "$JAVA_HOME_DIR" >> /opt/spark/conf/spark-env.sh && \
+    mkdir -p /opt/spark/conf && \
+    ([ -f /opt/spark/conf/spark-env.sh.template ] && cp /opt/spark/conf/spark-env.sh.template /opt/spark/conf/spark-env.sh || touch /opt/spark/conf/spark-env.sh) && \
+    printf "\nexport JAVA_HOME=%s\nexport SPARK_HOME=/opt/spark\nexport SPARK_MASTER_HOST=spark-master\nexport PYSPARK_PYTHON=python3\n" "$JAVA_HOME_DIR" >> /opt/spark/conf/spark-env.sh && \
+    chmod +x /opt/spark/conf/spark-env.sh && \
     printf "spark-worker1\nspark-worker2\n" > /opt/spark/conf/workers && \
-    chown ubuntu:ubuntu /opt/spark/conf/spark-env.sh /opt/spark/conf/workers
+    chown -R ubuntu:ubuntu /opt/spark/conf
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
